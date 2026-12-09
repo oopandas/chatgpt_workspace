@@ -20,11 +20,11 @@ ChatGPTのエクスポートデータ(conversations.json)を解析し、
 
 ## Live Demo
 
-### AWS (現在公開中)
+### AWS Lightsail (現在公開中)
 
 https://chatgpt-search.aws-and-infra-study-test.com/
 
-> EC2 + Nginx + Gunicorn + Djangoで公開
+> Lightsail + Nginx + Gunicorn + Djangoで公開(2026年12月にEC2から移行)
 
 ### Render版 (初期デプロイ環境)
 
@@ -35,7 +35,7 @@ https://chatgpt-workspace.onrender.com/
 ## Tech Stack(使用技術)
 
 ### Backend
-- Python 3.x
+- Python 3.11
 - Django 5.x
 - Gunicorn
 
@@ -46,10 +46,12 @@ https://chatgpt-workspace.onrender.com/
 - Nginx
 
 ### Infrastructure
-- AWS EC2
-- Cloudflare
+- AWS Lightsail (Amazon Linux 2023)
+- Cloudflare (DNS / プロキシ)
+- Let's Encrypt (Certbot によるSSL証明書の取得・自動更新)
 
 ### Previous Deployment
+- AWS EC2
 - Render 
 
 ### Others
@@ -62,13 +64,14 @@ https://chatgpt-workspace.onrender.com/
   │
   ▼
 Cloudflare
-(DNS / ドメイン管理)
+(DNS / プロキシ)
   │
   ▼
-AWS EC2
+AWS Lightsail
   │
   ▼
 Nginx
+(リバースプロキシ / SSL / 静的ファイル配信)
   │
   ▼
 Gunicorn
@@ -83,6 +86,7 @@ Django
 - データ構造の設計: 「タイトル→日付→ログ」を表現するため、defaultdictとlistを組み合わせた入れ子構造を設計。ネストされたJSON(mapping配下のmessage/content/parts)をNoneチェックしながら安全に取り出す方法を学んだ
 - 時系列ソートの実装: 各ログにcreate_timeを付与し、タイトル・日付・ログの複数階層を新しい順にソート。日付を文字列でゼロ埋めしないと辞書順ソートで崩れる問題にも対処した
 - AWSでのインフラ構築: EC2上でNginx(リバースプロキシ)+ Gunicorn + Djangoの構成を一から構築し、CloudflareでDNSを設定。Renderと異なり、Webサーバー層を自分で構築する経験ができた
+- コストを踏まえた環境移行: 無料クレジット終了に合わせてEC2から月額固定のLightsailへ移行。Gunicorn(systemd)とNginxの設定を新環境向けに書き直し、Certbotで証明書の取得と自動更新を設定。manage.py check --deploy の警告を確認し、対応の要否を判断した
 
 試行錯誤の詳細(デプロイ時のエラー対応など)は[docs/DEVLOG.md](docs/DEVLOG.md)にまとめています。
 
@@ -96,9 +100,9 @@ cd chatgpt_workspace/django_chatlog_project/chatgpt_talk_search
 
 ### 2. Create a virtual environment
 ```bash
-python -m venv venv  
-source venv/bin/activate # Mac/Linux  
-venv\Scripts\activate    # Windows  
+python -m venv .venv  
+source .venv/bin/activate # Mac/Linux  
+.venv\Scripts\activate    # Windows  
 ```
 
 ### 3. Install dependencies
@@ -132,4 +136,4 @@ python manage.py runserver
 - UI改善（長文ログの折りたたみ）
 - 複数AIサービス（Claude / Gemini）への対応
 - S3への画像・JSONファイル保存
-- ALBで使用ユーザーが増えた際の負荷分散
+- 利用ユーザーが増えた際のロードバランサーによる負荷分散
